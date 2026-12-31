@@ -1,0 +1,48 @@
+name: Build ScreenPro Android
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ScreenPro_Starter_v0.2.zip'
+      - '.github/workflows/build-android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Prepare project
+        run: |
+          unzip -q ScreenPro_Starter_v0.2.zip -d source
+          flutter create --platforms=android --org com.example screenpro_build
+          cp -r source/screenpro_v02/lib/. screenpro_build/lib/
+          cp source/screenpro_v02/pubspec.yaml screenpro_build/pubspec.yaml
+          mkdir -p screenpro_build/android/app/src/main/kotlin/com/example/screenpro
+          cp source/screenpro_v02/android/app/src/main/kotlin/com/example/screenpro/MainActivity.kt screenpro_build/android/app/src/main/kotlin/com/example/screenpro/
+
+      - name: Build APK
+        working-directory: screenpro_build
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ScreenPro-Android-APK
+          path: screenpro_build/build/app/outputs/flutter-apk/app-release.apk
